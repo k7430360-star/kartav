@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>КартаВыбор — подбор выгодных банковских карт</title>
+<style>
+  :root{
+    --bg:#f6f8fb; --card:#ffffff; --ink:#16233b; --muted:#5c6b84;
+    --accent:#2f6bff; --accent2:#ff7a45; --ok:#1e9e6a; --line:#e6ebf3;
+    --radius:16px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.55}
+  .wrap{max-width:1100px;margin:0 auto;padding:0 20px}
+  header{background:linear-gradient(120deg,#1c2f5e,#2f6bff 60%,#4d8bff);color:#fff;padding:26px 0 60px}
+  .topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:40px}
+  .logo{font-weight:800;font-size:22px;letter-spacing:.3px}
+  .logo span{color:#ffd36e}
+  .topbar nav a{color:#dfe9ff;text-decoration:none;margin-left:18px;font-size:14px}
+  .topbar nav a:hover{color:#fff}
+  h1{font-size:34px;max-width:640px;margin-bottom:12px}
+  .sub{color:#d6e2ff;max-width:560px;font-size:17px}
+  .hero-stats{display:flex;gap:26px;margin-top:26px;flex-wrap:wrap}
+  .hero-stats b{font-size:22px;display:block}
+  .hero-stats div{font-size:13px;color:#c9d7f5}
+
+  section{padding:46px 0}
+  h2{font-size:26px;margin-bottom:6px}
+  .sec-sub{color:var(--muted);margin-bottom:24px;font-size:15px}
+
+  /* QUIZ */
+  .quiz{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:28px;box-shadow:0 8px 28px rgba(22,35,59,.06)}
+  .q-step{display:none}
+  .q-step.active{display:block}
+  .q-title{font-weight:700;font-size:18px;margin-bottom:16px}
+  .q-opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+  .q-opt{border:1.5px solid var(--line);border-radius:12px;padding:14px 10px;text-align:center;cursor:pointer;font-weight:600;font-size:14px;transition:.15s}
+  .q-opt:hover{border-color:var(--accent);background:#f0f5ff}
+  .q-opt.sel{border-color:var(--accent);background:#e8f0ff;color:var(--accent)}
+  .q-range{width:100%;accent-color:var(--accent)}
+  .q-nav{margin-top:20px;display:flex;gap:10px;justify-content:flex-end}
+  .btn{background:var(--accent);color:#fff;border:none;border-radius:10px;padding:12px 22px;font-size:15px;font-weight:700;cursor:pointer;transition:.15s}
+  .btn:hover{background:#1e55d6}
+  .btn.ghost{background:#eef2fa;color:var(--ink)}
+  .btn.small{padding:8px 14px;font-size:13px}
+  .q-progress{font-size:12px;color:var(--muted);margin-bottom:14px}
+
+  /* RESULT */
+  #result{margin-top:22px}
+  .res-note{background:#fff8ec;border:1px solid #ffe3ae;border-radius:12px;padding:12px 16px;font-size:14px;margin-bottom:16px;color:#7a5a12}
+  .res-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+  .res-badge{background:#fff2e8;color:#c05a1e;font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;display:inline-block;margin-bottom:8px}
+
+  /* CARD GRID */
+  .filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
+  .chip{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:8px 16px;font-size:13px;font-weight:600;cursor:pointer;transition:.15s}
+  .chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .cards-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:18px}
+  .card-box{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:22px;box-shadow:0 4px 18px rgba(22,35,59,.05);display:flex;flex-direction:column}
+  .cb-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px}
+  .bank{font-weight:800;font-size:17px}
+  .cb-type{font-size:11px;font-weight:700;padding:4px 10px;border-radius:999px;white-space:nowrap}
+  .t-credit{background:#e8f0ff;color:#2f6bff}
+  .t-debit{background:#e6f7f0;color:#1e9e6a}
+  .t-inst{background:#fff2e8;color:#c05a1e}
+  .cb-name{color:var(--muted);font-size:14px;margin-bottom:12px}
+  .cb-benefits{list-style:none;margin:0 0 14px}
+  .cb-benefits li{font-size:14px;padding:5px 0 5px 26px;position:relative}
+  .cb-benefits li:before{content:'✓';position:absolute;left:2px;color:var(--ok);font-weight:800}
+  .cb-foot{margin-top:auto;display:flex;gap:10px;align-items:center}
+  .apply{background:var(--accent2);color:#fff;border:none;border-radius:10px;padding:12px 20px;font-weight:700;cursor:pointer;font-size:14px;text-decoration:none;display:inline-block;text-align:center;flex:1}
+  .apply:hover{background:#e2612a}
+  .apply.nolink{opacity:.35;pointer-events:none;cursor:not-allowed;filter:grayscale(1);background:#8a8f98}
+  .more{font-size:13px;color:var(--muted);text-decoration:underline;cursor:pointer;white-space:nowrap}
+  .cb-details{display:none;font-size:13px;color:var(--muted);margin-top:12px;border-top:1px dashed var(--line);padding-top:12px}
+  .cb-details.open{display:block}
+  .cb-details li{margin:5px 0 5px 16px}
+
+  /* CALCULATOR */
+  .calc{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:28px;box-shadow:0 8px 28px rgba(22,35,59,.06)}
+  .calc-row{display:flex;gap:30px;flex-wrap:wrap;align-items:center}
+  .calc-field{flex:1;min-width:240px}
+  .calc-field label{font-size:13px;font-weight:700;color:var(--muted);display:block;margin-bottom:8px}
+  .calc-field input,.calc-field select{width:100%;padding:12px;border:1.5px solid var(--line);border-radius:10px;font-size:15px}
+  .calc-out{margin-top:22px;background:#eef7f2;border:1px solid #bfe8d4;border-radius:12px;padding:18px 22px;font-size:16px}
+  .calc-out b{color:var(--ok);font-size:24px}
+
+  /* TABLE */
+  .tbl-scroll{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:var(--radius)}
+  table{width:100%;border-collapse:collapse;min-width:760px}
+  th,td{padding:13px 14px;font-size:14px;text-align:left;border-bottom:1px solid var(--line)}
+  th{background:#f0f4fb;font-size:12px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted)}
+  tr:hover td{background:#fafcff}
+  td .apply{padding:8px 14px;font-size:12px}
+
+  /* FAQ */
+  .faq-item{background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:10px;overflow:hidden}
+  .faq-q{width:100%;text-align:left;background:none;border:none;padding:16px 20px;font-size:15px;font-weight:700;cursor:pointer;display:flex;justify-content:space-between;align-items:center;color:var(--ink)}
+  .faq-a{max-height:0;overflow:hidden;transition:max-height .25s ease;padding:0 20px;color:var(--muted);font-size:14px}
+  .faq-item.open .faq-a{max-height:300px;padding:0 20px 16px}
+  .faq-item.open .faq-q .arr{transform:rotate(45deg)}
+  .arr{font-size:20px;color:var(--accent);transition:.2s}
+
+  footer{background:#16233b;color:#9fb0cc;padding:30px 0;font-size:13px;margin-top:30px}
+  footer a{color:#cfe0ff}
+
+  @media(max-width:640px){
+    h1{font-size:25px}
+    .topbar nav{display:none}
+    section{padding:32px 0}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="topbar">
+      <div class="logo">КартаВыбор<span>.ru</span></div>
+      <nav>
+        <a href="#quiz">Подбор</a>
+        <a href="#catalog">Каталог карт</a>
+        <a href="#calc">Калькулятор</a>
+        <a href="#compare">Сравнение</a>
+        <a href="#faq">Вопросы</a>
+      </nav>
+    </div>
+    <h1>Подберём карту под ваши траты — за 30 секунд</h1>
+    <div class="sub">Кэшбэк, проценты на остаток и льготный период. Сравниваем реальные условия банков и показываем только то, что выгодно вам.</div>
+    <div class="hero-stats">
+      <div><b>10+</b> банков в каталоге</div>
+      <div><b>0 ₽</b> стоимость подбора</div>
+      <div><b>2 мин</b> на оформление заявки</div>
+    </div>
+  </div>
+</header>
+
+<!-- ============ QUIZ ============ -->
+<section id="quiz">
+  <div class="wrap">
+    <h2>Быстрый подбор карты</h2>
+    <div class="sec-sub">Ответьте на 3 вопроса — покажем карты, которые максимально подходят под ваши траты.</div>
+    <div class="quiz">
+      <div class="q-step active" data-step="1">
+        <div class="q-progress">Вопрос 1 из 3</div>
+        <div class="q-title">На что вы тратите больше всего в месяц?</div>
+        <div class="q-opts" data-key="spend">
+          <div class="q-opt" data-val="prod">🛒 Продукты</div>
+          <div class="q-opt" data-val="fuel">⛽ АЗС и авто</div>
+          <div class="q-opt" data-val="market">📦 Маркетплейсы</div>
+          <div class="q-opt" data-val="all">💳 Всё по чуть-чуть</div>
+        </div>
+        <div class="q-nav"><button class="btn next" disabled>Далее →</button></div>
+      </div>
+      <div class="q-step" data-step="2">
+        <div class="q-progress">Вопрос 2 из 3</div>
+        <div class="q-title">Ваши траты по карте в месяц</div>
+        <input type="range" class="q-range" id="qSpend" min="10" max="100" value="30" step="5">
+        <div style="font-weight:800;font-size:22px;margin-top:8px"><span id="spendVal">30</span> 000 ₽ / мес</div>
+        <div class="q-nav"><button class="btn ghost prev">← Назад</button><button class="btn next">Далее →</button></div>
+      </div>
+      <div class="q-step" data-step="3">
+        <div class="q-progress">Вопрос 3 из 3</div>
+        <div class="q-title">Какая карта вам нужна?</div>
+        <div class="q-opts" data-key="type">
+          <div class="q-opt" data-val="credit">Кредитная (льготный период)</div>
+          <div class="q-opt" data-val="debit">Дебетовая (кэшбэк и % на остаток)</div>
+          <div class="q-opt" data-val="inst">Рассрочка (Халва и аналоги)</div>
+          <div class="q-opt" data-val="any">Покажите всё выгодное</div>
+        </div>
+        <div class="q-nav"><button class="btn ghost prev">← Назад</button><button class="btn" id="qFinish">Показать подборку ✨</button></div>
+      </div>
+      <div class="q-step" data-step="4">
+        <div id="result"></div>
+        <div class="q-nav"><button class="btn ghost prev" style="margin-top:16px">← Пройти заново</button></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ CATALOG ============ -->
+<section id="catalog" style="background:#eef2f9">
+  <div class="wrap">
+    <h2>Каталог карт</h2>
+    <div class="sec-sub">Только актуальные условия. Пометка «Партнёрское предложение» означает, что мы получаем вознаграждение от банка — на ваши условия это не влияет.</div>
+    <div class="filters">
+      <button class="chip on" data-f="all">Все</button>
+      <button class="chip" data-f="credit">Кредитные</button>
+      <button class="chip" data-f="debit">Дебетовые</button>
+      <button class="chip" data-f="inst">Рассрочка</button>
+    </div>
+    <div class="cards-grid" id="cardsGrid"></div>
+  </div>
+</section>
+
+<!-- ============ CALC ============ -->
+<section id="calc">
+  <div class="wrap">
+    <h2>Калькулятор выгоды</h2>
+    <div class="sec-sub">Прикиньте, сколько вы можете получать кэшбэка и процентов на остаток каждый месяц.</div>
+    <div class="calc">
+      <div class="calc-row">
+        <div class="calc-field">
+          <label>Траты по карте в месяц, ₽</label>
+          <input type="number" id="calcSpend" value="30000" min="0" step="1000">
+        </div>
+        <div class="calc-field">
+          <label>Средний кэшбэк карты</label>
+          <select id="calcCb">
+            <option value="2">2% — базовый кэшбэк</option>
+            <option value="5" selected>5% — категории</option>
+            <option value="10">10% — повышенный у партнёров</option>
+          </select>
+        </div>
+        <div class="calc-field">
+          <label>Процент на остаток</label>
+          <select id="calcRate">
+            <option value="0">Нет</option>
+            <option value="7">7%</option>
+            <option value="9">9%</option>
+            <option value="12" selected>12% (акционные)</option>
+          </select>
+        </div>
+      </div>
+      <div class="calc-out">
+        При тратах <b id="outSpend">30 000</b> ₽/мес вы можете получить примерно
+        <b id="outTotal">3 750 ₽</b> выгоды в месяц
+        <div id="outDetail" style="font-size:13px;margin-top:6px"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ TABLE ============ -->
+<section id="compare" style="background:#eef2f9">
+  <div class="wrap">
+    <h2>Сравнение в таблице</h2>
+    <div class="sec-sub">Ключевые условия одной таблицей. Перед оформлением сверьте детали на сайте банка — условия обновляются.</div>
+    <div class="tbl-scroll">
+      <table>
+        <thead>
+          <tr><th>Карта</th><th>Тип</th><th>Главная фишка</th><th>Обслуживание</th><th></th></tr>
+        </thead>
+        <tbody id="tblBody"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ============ FAQ ============ -->
+<section id="faq">
+  <div class="wrap" style="max-width:760px">
+    <h2>Частые вопросы</h2>
+    <div class="sec-sub">Отвечаем честно — без мелкого шрифта.</div>
+    <div id="faqList"></div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div><b>КартаВыбор.ru</b> — независимый подбор банковских карт.</div>
+    <div style="margin-top:8px">Мы не выдаём кредиты и не принимаем заявки: оформление происходит на сайте банка-партнёра. Мы получаем вознаграждение от банков за привлечённых клиентов, поэтому часть предложений является партнёрскими. Это не влияет на рейтинг и отбор карт. Условия продуктов уточняйте на официальных сайтах банков. Не является инвестиционной или финансовой рекомендацией.</div>
+  </div>
+</footer>
+
+<script>
+/* =====================================================
+   ⬇️ ВАШИ ПАРТНЁРСКИЕ ССЫЛКИ — ЗАМЕНИТЕ ТОЛЬКО ЭТОТ БЛОК
+   Возьмите ссылку в CPA-сети (Admitad, LEADS.SU и т.д.)
+   и вставьте вместо надписи ВСТАВИТЬ_ССЫЛКУ_N
+   ===================================================== */
+const LINKS = {
+  sovcom180: "",   // Совкомбанк 180 дней
+  yandexSplit: "https://trk.ppdu.ru/click?uid=372383&oid=2684&erid=2SDnjeCxpmJ",   // Яндекс СуперСплит
+  tinkoff: "",   // Т-Банк кредитка
+  otp120: "https://trk.ppdu.ru/click?uid=372383&oid=2066&erid=2SDnjee1d3Q",   // ОТП 120 дней
+  renessans: "https://trk.ppdu.ru/click?uid=372383&oid=1883&erid=2SDnjdFo9iJ",   // Ренессанс 115 дней
+  akbars: "",   // АК Барс 115 дней
+  zenit: "https://trk.ppdu.ru/click?uid=372383&oid=1468&erid=2SDnjdGKRVJ",   // Банк ЗЕНИТ
+  vtb: "",   // ВТБ кредитка
+  ozonBank: "https://trk.ppdu.ru/click?uid=372383&oid=2622&erid=2SDnjezs4Pe",   // Ozon Банк кредитка
+  halva: "https://trk.ppdu.ru/click?uid=372383&oid=1775&erid=2SDnjcis6h7",  // Халва (рассрочка)
+  tblack: "",  // Т-Банк Black (дебетовая)
+  alpha: "",  // Альфа-Карта
+  mts: "",  // МТС Деньги
+  sber: ""   // СберКарта
+};
+/* ⬆️ Больше ничего менять не нужно ⬆️ */
+
+const CARDS = [
+  {id:"sovcom180", bank:"Совкомбанк", name:"Кредитная «180 дней без %»", type:"credit",
+   headline:"180 дней без процентов", rating:4.8,
+   benefits:["До 180 дней без процентов","Кэшбэк до 5% в избранных категориях","Лимит до 300 000 ₽","Оформление по паспорту за 5 минут"],
+   details:["Льготный период до 180 дней при соблюдении условий","Кэшбэк до 5% в категории на выбор","Минимальный платёж — 5% от долга","Лимит зависит от кредитной истории"],
+   tags:{spend:"all",type:"credit"}},
+  {id:"yandexSplit", bank:"Яндекс", name:"СуперСплит", type:"credit",
+   headline:"Покупки частями без переплат", rating:4.7,
+   benefits:["Рассрочка на покупки частями","Первый платёж — часто 0 ₽","Управление прямо из Яндекса","Быстрое решение по заявке"],
+   details:["Покупки делятся на платежи без процентов при своевременной оплате","Интеграция с сервисами Яндекса","Решение за несколько минут"],
+   tags:{spend:"market",type:"credit"}},
+  {id:"tinkoff", bank:"Т-Банк", name:"Платинум", type:"credit",
+   headline:"120 дней без %", rating:4.6,
+   benefits:["Льготный период до 120 дней","Кэшбэк до 30% у партнёров","Бесплатная доставка карты","Заявка онлайн, решение быстро"],
+   details:["Грейс до 120 дней","Кэшбэк 1–30% у партнёров банка","Обслуживание 590 ₽/мес (0 ₽ при тратах от 3 000 ₽)"],
+   tags:{spend:"all",type:"credit"}},
+  {id:"otp120", bank:"ОТП Банк", name:"Кредитная «120 дней»", type:"credit",
+   headline:"120 дней без процентов", rating:4.5,
+   benefits:["До 120 дней без %","Кэшбэк до 10%","Лимит до 1 000 000 ₽","Понятные условия без подводных камней"],
+   details:["Льготный период 120 дней","Кэшбэк до 10% в акционных категориях","Выпуск карты бесплатный"],
+   tags:{spend:"all",type:"credit"}},
+  {id:"renessans", bank:"Ренессанс Кредит", name:"«115 дней без %»", type:"credit",
+   headline:"115 дней без %", rating:4.4,
+   benefits:["115 дней без процентов","Кэшбэк до 10%","Скидки у партнёров до 25%","Лимит до 200 000 ₽"],
+   details:["Грейс 115 дней на покупки","Кэшбэк до 10% у партнёров","Оформление по паспорту"],
+   tags:{spend:"prod",type:"credit"}},
+  {id:"akbars", bank:"АК Барс", name:"«115 дней»", type:"credit",
+   headline:"115 дней без %", rating:4.3,
+   benefits:["115 дней без процентов","Кэшбэк до 10%","Обслуживание 0 ₽ при активном использовании","Быстрое одобрение"],
+   details:["Грейс 115 дней","Кэшбэк до 10% в выбранной категории","Бесплатное обслуживание при соблюдении условий"],
+   tags:{spend:"fuel",type:"credit"}},
+  {id:"zenit", bank:"Банк ЗЕНИТ", name:"Кредитная карта", type:"credit",
+   headline:"Кэшбэк до 15%", rating:4.4,
+   benefits:["Кэшбэк до 15% в категориях на выбор","Просмотр дебетовой и кредитной карт в одном приложении","Бесплатное обслуживание при тратах"],
+   details:["Кэшбэк до 15% в категориях, которые выбираете сами","Единый кабинет для всех карт"],
+   tags:{spend:"all",type:"credit"}},
+  {id:"vtb", bank:"ВТБ", name:"Мультикарта", type:"credit",
+   headline:"Кэшбэк и бонусы ВТБ", rating:4.5,
+   benefits:["Кэшбэк до 15% в категориях месяца","Скидки у партнёров","Доставка карты на дом","Крупная сеть банкоматов"],
+   details:["Кэшбэк до 15% на выбранные категории","Мультикарта объединяет дебетовую и кредитную"],
+   tags:{spend:"prod",type:"credit"}},
+  {id:"ozonBank", bank:"Ozon Банк", name:"Ozon Карта", type:"credit",
+   headline:"Кэшбэк в Ozon и других сервисах", rating:4.6,
+   benefits:["Кэшбэк до 15% в Ozon","Баллы за покупки на маркетплейсах","Бесплатное обслуживание","Удобное мобильное приложение"],
+   details:["Повышенный кэшбэк на маркетплейсах","Баллы можно тратить на следующие покупки"],
+   tags:{spend:"market",type:"credit"}},
+  {id:"halva", bank:"Совкомбанк", name:"«Халва»", type:"inst",
+   headline:"Рассрочка без процентов", rating:4.7,
+   benefits:["Рассрочка до 12 месяцев без процентов","Кэшбэк до 6% баллами","Работает у 250 000+ партнёров","Обслуживание 0 ₽ при тратах"],
+   details:["Покупки делятся на части без переплаты","Кэшбэк баллами до 6% у партнёров программы","Проценты на остаток по накопительному счёту"],
+   tags:{spend:"all",type:"inst"}},
+  {id:"tblack", bank:"Т-Банк", name:"Black", type:"debit",
+   headline:"Кэшбэк в категориях и % на остаток", rating:4.8,
+   benefits:["Кэшбэк до 15% в категориях на выбор","Проценты на остаток","Обслуживание 0 ₽ при тратах от 3 000 ₽","Моментальный выпуск в приложении"],
+   details:["Кэшбэк до 15% в одной категории на выбор","Повышенный процент на остаток","Бесплатное снятие в банкоматах по миру"],
+   tags:{spend:"all",type:"debit"}},
+  {id:"alpha", bank:"Альфа-Банк", name:"Альфа-Карта", type:"debit",
+   headline:"Кэшбэк до 15% и бесплатные переводы", rating:4.7,
+   benefits:["Кэшбэк до 15% в категориях","Переводы другим людям без комиссии","Обслуживание 0 ₽","Проценты на остаток"],
+   details:["Кэшбэк до 15% в категориях на выбор","Обслуживание 0 ₽ при соблюдении простых условий"],
+   tags:{spend:"prod",type:"debit"}},
+  {id:"mts", bank:"МТС Банк", name:"МТС Деньги", type:"debit",
+   headline:"Кэшбэк деньгами, а не баллами", rating:4.5,
+   benefits:["Кэшбэк до 25% у партнёров МТС","Скидка на связь до 20%","Обслуживание 0 ₽","Кэшбэк деньгами на счёт"],
+   details:["Кэшбэк реальными деньгами","Скидки на услуги связи МТС","Обслуживание 0 ₽ при соблюдении условий"],
+   tags:{spend:"fuel",type:"debit"}},
+  {id:"sber", bank:"Сбербанк", name:"СберКарта", type:"debit",
+   headline:"Бонусы СберСпасибо", rating:4.5,
+   benefits:["Бонусы СберСпасибо за покупки","Обслуживание 0 ₽","Крупная сеть банкоматов и отделений","Моментальный выпуск"],
+   details:["Бонусы за покупки у партнёров СберСпасибо","Самая крупная сеть отделений в стране"],
+   tags:{spend:"all",type:"debit"}}
+];
+
+const TYPE_LABEL = {credit:"Кредитная", debit:"Дебетовая", inst:"Рассрочка"};
+const fmt = n => n.toLocaleString('ru-RU');
+
+/* ---- Рендер карточек ---- */
+function cardHTML(c, badge){
+  const details = c.details.map(d=>'<li>'+d+'</li>').join('');
+  return `<div class="card-box">
+    ${badge?`<span class="res-badge">${badge}</span>`:''}
+    <div class="cb-top"><div><div class="bank">${c.bank}</div><div class="cb-name">${c.name}</div></div>
+    <span class="cb-type t-${c.type}">${TYPE_LABEL[c.type]}</span></div>
+    <ul class="cb-benefits">${c.benefits.map(b=>'<li>'+b+'</li>').join('')}</ul>
+    <div class="cb-foot">
+      ${LINKS[c.id] ? `<a class="apply" href="${LINKS[c.id]}" target="_blank" rel="nofollow noopener sponsored">Оформить в банке</a>` : `<span class="apply nolink" title="Скоро подключим">Оформить в банке</span>`}
+      <span class="more" onclick="toggleDetails('${c.id}')">Подробнее</span>
+    </div>
+    <div class="cb-details" id="d_${c.id}"><b>${c.headline}</b><ul>${details}</ul></div>
+  </div>`;
+}
+function renderGrid(filter){
+  const grid = document.getElementById('cardsGrid');
+  const list = filter==='all' ? CARDS : CARDS.filter(c=>c.type===filter);
+  grid.innerHTML = list.map(c=>cardHTML(c)).join('');
+}
+function toggleDetails(id){ document.getElementById('d_'+id).classList.toggle('open'); }
+renderGrid('all');
+document.querySelectorAll('.chip').forEach(ch=>ch.addEventListener('click',()=>{
+  document.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));
+  ch.classList.add('on'); renderGrid(ch.dataset.f);
+}));
+
+/* ---- Таблица ---- */
+document.getElementById('tblBody').innerHTML = CARDS.map(c=>
+  `<tr><td><b>${c.bank}</b><br><span style="color:var(--muted);font-size:12px">${c.name}</span></td>
+   <td><span class="cb-type t-${c.type}">${TYPE_LABEL[c.type]}</span></td>
+   <td>${c.headline}</td>
+   <td>${c.benefits.find(b=>b.includes('Обслуживание'))||'—'}</td>
+   <td>${LINKS[c.id] ? `<a class="apply" href="${LINKS[c.id]}" target="_blank" rel="nofollow noopener sponsored">Оформить</a>` : `<span class="apply nolink" title="Скоро подключим">Оформить</span>`}</td></tr>`
+).join('');
+
+/* ---- Квиз ---- */
+const answers = {};
+function qGo(step){
+  document.querySelectorAll('.q-step').forEach(s=>s.classList.remove('active'));
+  document.querySelector(`.q-step[data-step="${step}"]`).classList.add('active');
+}
+document.querySelectorAll('.q-opts').forEach(g=>{
+  g.querySelectorAll('.q-opt').forEach(o=>o.addEventListener('click',()=>{
+    g.querySelectorAll('.q-opt').forEach(x=>x.classList.remove('sel'));
+    o.classList.add('sel');
+    answers[g.dataset.key]=o.dataset.val;
+    const nxt = g.closest('.q-step').querySelector('.next');
+    if(nxt) nxt.disabled=false;
+  }));
+});
+document.querySelectorAll('.next').forEach(b=>b.addEventListener('click',()=>{
+  const cur = +b.closest('.q-step').dataset.step;
+  qGo(cur+1);
+}));
+document.querySelectorAll('.prev').forEach(b=>b.addEventListener('click',()=>{
+  const cur = +b.closest('.q-step').dataset.step;
+  qGo(Math.max(1,cur-1));
+}));
+const spendSlider = document.getElementById('qSpend');
+spendSlider.addEventListener('input',()=>document.getElementById('spendVal').textContent=spendSlider.value);
+
+document.getElementById('qFinish').addEventListener('click',()=>{
+  const spend = (+spendSlider.value)*1000;
+  const scored = CARDS.map(c=>{
+    let s=0;
+    if(answers.type==='any'||c.type===answers.type) s+=5; else if(answers.type) s-=4;
+    if(answers.spend===c.tags.spend) s+=3;
+    if(answers.spend==='all') s+=1;
+    s+=c.rating;
+    if(c.id==='halva'&&spend>=20000) s+=1;
+    return {c,s};
+  }).sort((a,b)=>b.s-a.s).slice(0,3);
+  const typeTxt = {credit:'кредитную карту',debit:'дебетовую карту',inst:'карту рассрочки',any:'карты'}[answers.type||'any'];
+  document.getElementById('result').innerHTML =
+    `<div class="res-note">🎯 Ваш подбор: ${typeTxt} при тратах около ${fmt(spend)} ₽/мес. Это топ-3 по совпадению с вашими ответами — остальные варианты смотрите в каталоге ниже.</div>
+     <div class="res-cards">${scored.map((x,i)=>cardHTML(x.c, ['ТОП-1 для вас','ТОП-2','ТОП-3'][i])).join('')}</div>`;
+  qGo(4);
+});
+
+/* ---- Калькулятор ---- */
+function calcUpdate(){
+  const s=+document.getElementById('calcSpend').value||0;
+  const cb=+document.getElementById('calcCb').value;
+  const r=+document.getElementById('calcRate').value;
+  const cbSum=s*cb/100, rateSum=s*0.5*r/100/12*10; // ~средний остаток
+  const total=Math.round(cbSum+rateSum);
+  document.getElementById('outSpend').textContent=fmt(s);
+  document.getElementById('outTotal').textContent=fmt(total)+' ₽';
+  document.getElementById('outDetail').innerHTML=`Кэшбэк ≈ <b>${fmt(Math.round(cbSum))} ₽</b> + проценты на остаток ≈ <b>${fmt(Math.round(rateSum))} ₽</b> (при среднем остатке на счёте)`;
+}
+document.getElementById('calcSpend').addEventListener('input',calcUpdate);
+document.getElementById('calcCb').addEventListener('change',calcUpdate);
+document.getElementById('calcRate').addEventListener('change',calcUpdate);
+calcUpdate();
+
+/* ---- FAQ ---- */
+const FAQ=[
+ ['Это бесплатно?','Да. Сервис не берёт с вас денег: вы просто сравниваете карты и переходите на сайт банка для оформления.'],
+ ['Почему у вас партнёрские ссылки?','Мы получаем вознаграждение от банков, если вы оформите карту по нашей ссылке. Для вас цена и условия — те же самые, что и на сайте банка напрямую. Это позволяет нам бесплатно собирать и обновлять сравнения.'],
+ ['Точно не будет скрытых комиссий?','Мы указываем ключевые условия (обслуживание, льготный период, кэшбэк), но полные тарифы — только у банка. Перед оформлением обязательно прочитайте тарифы на официальном сайте: условия меняются, и мы не всегда успеваем за обновлениями.'],
+ ['Как быстро одобряют заявку?','Обычно решение по карте приходит в течение 1–2 рабочих дней, у некоторых банков — за несколько минут. Всё зависит от банка и вашей кредитной истории.'],
+ ['Можно ли оформить несколько карт сразу?','Можно, но учитывайте: каждая кредитная карта — это потенциальная кредитная нагрузка. Для дебетовых ограничений почти нет.'],
+ ['Что если заявку не одобрили?','Банки одобряют по-разному: у кого-то мягче требования, у кого-то строже. Совет — подать заявки в 2–3 банка из нашего каталога: шанс одобрения заметно выше.']
+];
+document.getElementById('faqList').innerHTML=FAQ.map((f,i)=>
+ `<div class="faq-item"><button class="faq-q" onclick="this.parentElement.classList.toggle('open')">${f[0]}<span class="arr">+</span></button><div class="faq-a">${f[1]}</div></div>`
+).join('');
+</script>
+</body>
+</html>
